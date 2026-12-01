@@ -1352,10 +1352,10 @@ export function SettingsForm() {
         </Link>
       </CollapsibleSection>
 
-      <CollapsibleSection title="Email" hint="Who receives time-off notifications.">
+      <CollapsibleSection title="Email" hint="Who receives requests that need approval.">
         <p className="mt-2 text-sm text-cc-muted">
-          Time off notifies <strong>orders@crystalcourier.com</strong> by default. Please notify
-          Aaron to change this.
+          Time off requests and open-shift sign-ups notify <strong>orders@crystalcourier.com</strong>.
+          Please notify Aaron to change this.
         </p>
       </CollapsibleSection>
       <p className="mt-12 border-t border-cc-line pt-6 text-sm text-cc-muted">

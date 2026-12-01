@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { appendActivity } from "@/lib/activity-log";
 import { applyApprovedTimeOffRequestToData } from "@/lib/apply-time-off-approval";
 import { ensureDb, writeDb } from "@/lib/db";
-import { assignOpenShiftToDriver } from "@/lib/open-shift-assign";
+import {
+  assignOpenShiftToDriver,
+  resolveOpenShiftSlot,
+  slotsForAssignmentCheck,
+} from "@/lib/open-shift-assign";
 import { driverPortalUrl } from "@/lib/public-urls";
-import { refreshSlotOverrideFromSlot } from "@/lib/slot-overrides";
 import { isDispatcherLike } from "@/lib/roles";
 import {
   notifyShiftSignUpApprovedToDriver,
@@ -158,7 +161,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Driver not found" }, { status: 404 });
     }
 
-    const check = canAssignDriver(data, os.slotId, driverId);
+    const slot = resolveOpenShiftSlot(data, os.slotId, os.date);
+    if (!slot) {
+      return NextResponse.json({ error: "Slot missing" }, { status: 404 });
+    }
+    if (slot.driverId) {
+      return NextResponse.json(
+        { error: "This shift is no longer open on the schedule" },
+        { status: 409 }
+      );
+    }
+
+    const check = canAssignDriver(
+      { ...data, slots: slotsForAssignmentCheck(data, os.date) },
+      os.slotId,
+      driverId
+    );
     if (!check.ok) {
       return NextResponse.json(
         { error: `Cannot approve: ${check.reason}` },
@@ -166,19 +184,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const idx = data.slots.findIndex((s) => s.id === os.slotId);
-    if (idx === -1) {
-      return NextResponse.json({ error: "Slot missing" }, { status: 404 });
-    }
-    if (data.slots[idx].driverId) {
-      return NextResponse.json(
-        { error: "This shift is no longer open on the schedule" },
-        { status: 409 }
-      );
-    }
-
-    assignOpenShiftToDriver(data, idx, driverId, person.name, os);
-    refreshSlotOverrideFromSlot(data, data.slots[idx]);
+    assignOpenShiftToDriver(data, slot, driverId, person.name, os);
     appendActivity(data, {
       category: "open_shift",
       summary: `Open shift filled: ${person.name} on ${os.label} (${os.date}) — approved by ${approver.name}`,

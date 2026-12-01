@@ -12,11 +12,10 @@ export function appPublicUrl(fallbackOrigin?: string): string {
 
 /**
  * Link shown in driver emails and SMS (announcements, open shifts, approvals, reminders).
- * Set DRIVER_PORTAL_URL to your employee schedule page (e.g. Google Sites).
- * Falls back to {APP_PUBLIC_URL}/schedule when unset.
+ * Set DRIVER_PORTAL_URL to override. Otherwise this is the in-app employee schedule.
  */
 export function driverPortalUrl(fallbackOrigin?: string): string {
   const portal = process.env.DRIVER_PORTAL_URL?.trim();
   if (portal) return stripTrailingSlash(portal);
-  return `${appPublicUrl(fallbackOrigin)}/schedule`;
+  return `${appPublicUrl(fallbackOrigin)}/driver/schedule`;
 }

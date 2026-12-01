@@ -4,6 +4,7 @@ import { incrementCoveredAbsence } from "@/lib/absence-stats";
 import { isActivePerson } from "@/lib/active-people";
 import { ensureDb, writeDb } from "@/lib/db";
 import { assignOpenShiftToDriver } from "@/lib/open-shift-assign";
+import { notifyShiftSignUpRequest } from "@/lib/send-time-off-email";
 import { refreshSlotOverrideFromSlot } from "@/lib/slot-overrides";
 import { canAssignDriver } from "@/lib/suggestions";
 import type { AppData, OpenShift } from "@/lib/types";
@@ -66,6 +67,14 @@ function submitPendingOpenShiftClaim(
   return { ok: true };
 }
 
+function emailPendingShiftClaim(os: OpenShift, driverName: string) {
+  notifyShiftSignUpRequest({
+    driverName,
+    label: os.label,
+    date: os.date,
+  }).catch((e) => console.error("[shift claim email]", e));
+}
+
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const { openShiftId, slotId, driverId } = body as {
@@ -107,6 +116,7 @@ export async function POST(req: NextRequest) {
         summary: `Open shift sign-up: ${person.name} for ${os.label} on ${os.date}`,
       });
       await writeDb(data);
+      emailPendingShiftClaim(os, person.name);
       return NextResponse.json(data);
     }
 
@@ -145,5 +155,6 @@ export async function POST(req: NextRequest) {
     summary: `Open shift sign-up: ${person.name} for ${os.label} on ${os.date}`,
   });
   await writeDb(data);
+  emailPendingShiftClaim(os, person.name);
   return NextResponse.json(data);
 }
