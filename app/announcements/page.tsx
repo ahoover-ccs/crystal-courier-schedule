@@ -83,8 +83,9 @@ export default function AnnouncementsPage() {
       )}
       <h1 className="font-serif text-3xl text-cc-navy">Announcements</h1>
       <p className="mt-2 text-sm text-cc-muted">
-        Posts stay on this board for 30 days. Each post also emails the team and sends an SMS to
-        everyone with a phone on file (same env vars as other notifications).
+        Posts stay on this board for 30 days. Each post also emails and texts every active person
+        with contact info on file, including drivers who are not eligible for a particular shift.
+        Terminated people are not notified.
       </p>
 
       <section id="post" className="mt-10 scroll-mt-24 rounded border border-cc-line bg-cc-paper p-5 shadow-sm">

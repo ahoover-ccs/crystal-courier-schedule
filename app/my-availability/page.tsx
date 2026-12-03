@@ -198,8 +198,8 @@ function MyAvailabilityInner() {
             {role && <span className="text-cc-muted"> ({role})</span>}
           </p>
           <p className="text-xs text-cc-muted">
-            Checked = available for fill-in suggestions that day for that shift. Unchecked = do not
-            suggest you.
+            Checked = you can be suggested and emailed or texted for that shift on that day.
+            Unchecked = you will not be offered it.
           </p>
           {WEEKDAY_KEYS.map((day) => (
             <div key={day} className="rounded border border-cc-line bg-white p-4">

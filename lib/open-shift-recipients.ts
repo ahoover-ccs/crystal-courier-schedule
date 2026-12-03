@@ -1,20 +1,15 @@
-import { isPersonEffectiveOnDate, activePeople } from "./active-people";
-import { canAssignDriver } from "./suggestions";
-import { isDriverLike } from "./roles";
+import { suggestFillIns } from "./suggestions";
 import type { AppData, Person, ScheduleSlot } from "./types";
 
 /**
- * Active drivers who could take this open slot (including those already on
- * non-overlapping routes that day). Approval emails use the same roster record;
- * this list controls who gets the open-shift blast and later reminders.
+ * Same people as the schedule’s Fill-in Suggestions for this slot: active on
+ * that date, marked available for this weekday and shift type, not on approved
+ * time off, and not already on an overlapping route. This list is who gets the
+ * open-shift email/SMS and later reminders.
  */
 export function peopleEligibleForOpenShiftNotify(
   data: AppData,
   slot: ScheduleSlot
 ): Person[] {
-  return activePeople(data)
-    .filter((p) => isDriverLike(p.role))
-    .filter((p) => isPersonEffectiveOnDate(p, slot.date))
-    .filter((p) => canAssignDriver(data, slot.id, p.id).ok)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return suggestFillIns(data, slot);
 }

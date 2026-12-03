@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendActivity } from "@/lib/activity-log";
+import { isActivePerson } from "@/lib/active-people";
 import { ensureDb, writeDb } from "@/lib/db";
 import { sendTransactionalEmail } from "@/lib/email-sender";
 import { driverPortalUrl } from "@/lib/public-urls";
@@ -43,8 +44,9 @@ export async function POST(req: NextRequest) {
 
   const portalUrl = driverPortalUrl(new URL(req.url).origin);
   const mailBody = `${row.body}\n\nView schedule: ${portalUrl}\n\n— Crystal Courier internal schedule`;
+  const recipients = data.people.filter(isActivePerson);
 
-  for (const p of data.people) {
+  for (const p of recipients) {
     const email = p.email?.trim();
     if (!email) continue;
     const result = await sendTransactionalEmail({
@@ -61,7 +63,7 @@ export async function POST(req: NextRequest) {
   }
 
   const smsBody = `Crystal Courier: ${row.subject}\n\n${row.body.slice(0, 280)}${row.body.length > 280 ? "…" : ""}\n\n${portalUrl}`;
-  for (const p of data.people) {
+  for (const p of recipients) {
     const phone = p.phone?.trim();
     if (!phone) continue;
     await sendTransactionalSms({ to: phone, body: smsBody }).catch((e) =>

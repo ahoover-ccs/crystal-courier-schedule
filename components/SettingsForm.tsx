@@ -886,8 +886,10 @@ export function SettingsForm() {
 
       <CollapsibleSection title="Shift availability" hint="Which route types each person can cover each weekday.">
         <p className="mt-2 text-sm text-cc-muted">
-          For each weekday, check the shift types someone can cover for fill-in suggestions and time-off
-          requests. Opener and Closer do not conflict with other routes on the same day. Drivers can
+          For each weekday, check the shift types someone can cover. That grid drives fill-in
+          suggestions, open-shift emails and texts, and time-off requests. Unchecked means they are
+          not offered that shift. Opener and Closer do not conflict with other routes on the same day.
+          Drivers can
           update their own grid via the emailed link on{" "}
           <a href="/my-availability" className="text-cc-navy underline">
             My availability

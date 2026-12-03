@@ -100,7 +100,7 @@ View schedule and claim open shifts: ${params.portalUrl}
   }
 }
 
-/** Manager: notify team not on the schedule that day about an open shift. Repeat sends are reminders. */
+/** Manager: email and text people eligible for this shift. Repeat sends are reminders. */
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const { slotId } = body as { slotId: string };
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
     existing.notificationLog.push({
       at: stamp,
       channel: "in-app",
-      message: `Reminder sent: ${slot.label} on ${slot.date} — notified ${recipients.length} active driver(s) who can cover this shift (email and/or SMS per contact info).`,
+      message: `Reminder sent: ${slot.label} on ${slot.date} — notified ${recipients.length} person(s) marked available for this shift (email and/or SMS per contact info).`,
     });
     await notifyEligibleDrivers({
       recipients,
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
     {
       at: stamp,
       channel: "in-app",
-      message: `Open shift posted: ${slot.label} on ${slot.date} — notified ${recipients.length} active driver(s) who can cover this shift (email and/or SMS per contact info).`,
+      message: `Open shift posted: ${slot.label} on ${slot.date} — notified ${recipients.length} person(s) marked available for this shift (email and/or SMS per contact info).`,
     },
   ];
   await notifyEligibleDrivers({
