@@ -7,6 +7,7 @@ import { sendTransactionalEmail } from "@/lib/email-sender";
 import { effectiveDefaultDriverForDate } from "@/lib/person-roster-dates";
 import { sendTransactionalSms } from "@/lib/sms-sender";
 import { routeTypeDisplayOrder } from "@/lib/route-display-order";
+import { routeTimeLineForSlot } from "@/lib/route-catalog";
 import { isSpecialRouteSlotId } from "@/lib/special-routes";
 import type { AppData, NonDefaultShiftReminder, Person, ScheduleSlot } from "@/lib/types";
 import { formatISODate, weekStartContaining } from "@/lib/week-utils";
@@ -120,7 +121,11 @@ export function collectReminderGroups(
   return [...groups.values()].sort((a, b) => a.person.name.localeCompare(b.person.name));
 }
 
-export function reminderEmailCopy(group: ReminderGroup, portalUrl: string): {
+export function reminderEmailCopy(
+  group: ReminderGroup,
+  portalUrl: string,
+  data: AppData
+): {
   subject: string;
   text: string;
   sms: string;
@@ -128,7 +133,12 @@ export function reminderEmailCopy(group: ReminderGroup, portalUrl: string): {
   const niceDate = formatShiftDate(group.date);
   const shortDate = formatShortShiftDate(group.date);
   const labels = group.slots.map((s) => s.label);
-  const bullets = labels.map((label) => `• ${label}`).join("\n");
+  const bullets = group.slots
+    .map((slot) => {
+      const timeLine = routeTimeLineForSlot(data, slot.id);
+      return timeLine ? `• ${slot.label} — ${timeLine}` : `• ${slot.label}`;
+    })
+    .join("\n");
   const covering =
     group.slots.length === 1
       ? `We just wanted to remind you that you’re scheduled tomorrow, ${shortDate}, covering a route that isn’t your normal route:`
@@ -205,7 +215,7 @@ export async function sendNonDefaultShiftReminders(params: {
   }
 
   for (const group of groups) {
-    const { subject, text, sms } = reminderEmailCopy(group, params.portalUrl);
+    const { subject, text, sms } = reminderEmailCopy(group, params.portalUrl, params.data);
     const email = group.person.email?.trim();
     const phone = group.person.phone?.trim();
     const stamp = new Date().toISOString();

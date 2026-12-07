@@ -3,6 +3,7 @@ import { appendActivity } from "@/lib/activity-log";
 import { ensureDb, writeDb } from "@/lib/db";
 import { sendTransactionalEmail } from "@/lib/email-sender";
 import { peopleEligibleForOpenShiftNotify } from "@/lib/open-shift-recipients";
+import { routeTimeLineForSlot } from "@/lib/route-catalog";
 import { driverOpenShiftsUrl } from "@/lib/public-urls";
 import { sendTransactionalSms } from "@/lib/sms-sender";
 import type { OpenShift, Person, ScheduleSlot } from "@/lib/types";
@@ -11,6 +12,7 @@ async function notifyEligibleDrivers(params: {
   recipients: Person[];
   slot: ScheduleSlot;
   portalUrl: string;
+  timeLine: string | null;
   reminder: boolean;
   log: OpenShift["notificationLog"];
 }): Promise<void> {
@@ -35,7 +37,7 @@ ${intro}
 
 • ${slot.label}
 • ${slot.date}
-
+${params.timeLine ? `• ${params.timeLine}\n` : ""}
 View open shifts: ${params.portalUrl}
 
 — Crystal Courier`;
@@ -118,6 +120,7 @@ export async function POST(req: NextRequest) {
 
   const recipients = peopleEligibleForOpenShiftNotify(data, slot);
   const portalUrl = driverOpenShiftsUrl(new URL(req.url).origin);
+  const timeLine = routeTimeLineForSlot(data, slot.id);
   const stamp = new Date().toISOString();
   const existing = data.openShifts.find((o) => o.slotId === slotId && o.status === "open");
 
@@ -132,6 +135,7 @@ export async function POST(req: NextRequest) {
       recipients,
       slot,
       portalUrl,
+      timeLine,
       reminder: true,
       log: existing.notificationLog,
     });
@@ -157,6 +161,7 @@ export async function POST(req: NextRequest) {
     recipients,
     slot,
     portalUrl,
+    timeLine,
     reminder: false,
     log,
   });
