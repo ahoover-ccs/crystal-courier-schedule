@@ -62,7 +62,7 @@ Notifications fall back to console logs if these are unset:
 - `RESEND_API_KEY`, `RESEND_FROM` — transactional email via Resend.
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` — SMS via Twilio.
 - `APP_PUBLIC_URL` — public URL of this app on Render (for availability token links).
-- `DRIVER_PORTAL_URL` — optional override for the link in driver emails/SMS (announcements, open shifts, approvals, reminders). When unset, emails use `{APP_PUBLIC_URL}/driver/schedule` (the view-only employee schedule).
+- `DRIVER_PORTAL_URL` — optional override for the link in announcement, approval, and day-before reminder emails/SMS. When unset, those use `{APP_PUBLIC_URL}/driver/schedule`. Open-shift posts and reminders always use `{APP_PUBLIC_URL}/driver/open-shifts` and ignore this variable.
 
 ### Non-default shift reminders (the day before)
 

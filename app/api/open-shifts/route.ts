@@ -3,7 +3,7 @@ import { appendActivity } from "@/lib/activity-log";
 import { ensureDb, writeDb } from "@/lib/db";
 import { sendTransactionalEmail } from "@/lib/email-sender";
 import { peopleEligibleForOpenShiftNotify } from "@/lib/open-shift-recipients";
-import { driverPortalUrl } from "@/lib/public-urls";
+import { driverOpenShiftsUrl } from "@/lib/public-urls";
 import { sendTransactionalSms } from "@/lib/sms-sender";
 import type { OpenShift, Person, ScheduleSlot } from "@/lib/types";
 
@@ -36,7 +36,7 @@ ${intro}
 • ${slot.label}
 • ${slot.date}
 
-View schedule and claim open shifts: ${params.portalUrl}
+View open shifts: ${params.portalUrl}
 
 — Crystal Courier`;
       try {
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
   }
 
   const recipients = peopleEligibleForOpenShiftNotify(data, slot);
-  const portalUrl = driverPortalUrl(new URL(req.url).origin);
+  const portalUrl = driverOpenShiftsUrl(new URL(req.url).origin);
   const stamp = new Date().toISOString();
   const existing = data.openShifts.find((o) => o.slotId === slotId && o.status === "open");
 
