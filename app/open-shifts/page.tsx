@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import type { AppData, OpenShift, Person } from "@/lib/types";
 import { isActivePerson } from "@/lib/active-people";
+import { routeTimeLineForSlot } from "@/lib/route-catalog";
 import { isDriverLike } from "@/lib/roles";
 
 export default function OpenShiftsPage() {
@@ -138,12 +139,14 @@ export default function OpenShiftsPage() {
           const pendingId = o.pendingClaimDriverId;
           const pendingForSelf = Boolean(claimerId && pendingId === claimerId);
           const pendingForSomeoneElse = Boolean(pendingId && pendingId !== claimerId);
+          const timeLine = routeTimeLineForSlot(data, o.slotId);
           return (
             <li key={o.id} className="rounded border border-cc-line bg-white p-4 shadow-sm">
               <p className="font-medium text-cc-navy">{o.label}</p>
               <p className="text-sm text-cc-muted">
                 {format(parseISO(o.date), "EEEE, MMMM d, yyyy")}
               </p>
+              {timeLine && <p className="text-sm text-cc-ink">{timeLine}</p>}
               {slot?.gapReason && (
                 <p className="mt-1 text-xs text-amber-900">{slot.gapReason}</p>
               )}

@@ -1,4 +1,5 @@
 import { createDefaultWeeklyShiftAvailability, normalizeWeeklyAvailability } from "./availability-helpers";
+import { routeTimeFields } from "./route-catalog";
 import { ensureActivityLog } from "./activity-log";
 import { migratePersonRole } from "./roles";
 import { newProfileToken } from "./profile-token";
@@ -81,6 +82,7 @@ function normalizeRouteDefinition(d: RouteDefinition): RouteDefinition {
     id: d.id,
     name: d.name,
     routeType: migrateRouteType(d.routeType as string),
+    ...routeTimeFields(d),
     ...(d.retiredAt ? { retiredAt: d.retiredAt } : {}),
   };
 }

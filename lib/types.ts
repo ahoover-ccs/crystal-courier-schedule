@@ -47,6 +47,10 @@ export type RouteDefinition = {
   id: string;
   name: string;
   routeType: RouteType;
+  /** Local start time, "HH:mm". */
+  startTime?: string;
+  /** Approximate local end time, "HH:mm". */
+  approxEndTime?: string;
   /** First calendar day this route is omitted from the live grid (YYYY-MM-DD). Earlier schedule history is kept. */
   retiredAt?: string;
 };

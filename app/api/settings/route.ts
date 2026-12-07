@@ -7,6 +7,7 @@ import { applyDefaultDriversToEmptySlots } from "@/lib/apply-defaults";
 import { ensureDb, rebuildSlotsForWeek, writeDb } from "@/lib/db";
 import { syncSlotTemplatesWithCatalog } from "@/lib/sync-catalog-templates";
 import { sanitizeTemplateDefaults } from "@/lib/terminate-person";
+import { routeTimeFields } from "@/lib/route-catalog";
 import { migrateRouteType } from "@/lib/route-types";
 import { formatISODate } from "@/lib/week-utils";
 import type { AppSettings, RouteDefinition, SlotTemplate, Vehicle, WeekdayKey } from "@/lib/types";
@@ -18,6 +19,7 @@ function normalizeRouteDefinitions(defs: RouteDefinition[]): RouteDefinition[] {
     id: d.id,
     name: d.name,
     routeType: migrateRouteType(d.routeType as string),
+    ...routeTimeFields(d),
     ...(d.retiredAt ? { retiredAt: d.retiredAt } : {}),
   }));
 }

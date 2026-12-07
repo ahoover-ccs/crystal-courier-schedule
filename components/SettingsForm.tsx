@@ -68,6 +68,8 @@ export function SettingsForm() {
   const [newRoute, setNewRoute] = useState({
     name: "",
     routeType: "morning" as RouteType,
+    startTime: "",
+    approxEndTime: "",
   });
   const [newVehicle, setNewVehicle] = useState({ name: "", plate: "" });
 
@@ -405,6 +407,8 @@ export function SettingsForm() {
         id: routeId,
         name,
         routeType: newRoute.routeType,
+        ...(newRoute.startTime ? { startTime: newRoute.startTime } : {}),
+        ...(newRoute.approxEndTime ? { approxEndTime: newRoute.approxEndTime } : {}),
       },
     ]);
     setTemplates((t) => [
@@ -416,7 +420,7 @@ export function SettingsForm() {
         defaultVehiclesByDay: { ...empty },
       },
     ]);
-    setNewRoute({ name: "", routeType: "morning" });
+    setNewRoute({ name: "", routeType: "morning", startTime: "", approxEndTime: "" });
     setSaved(null);
   };
 
@@ -950,11 +954,12 @@ export function SettingsForm() {
         </button>
       </CollapsibleSection>
 
-      <CollapsibleSection title="Route catalog" hint="Establish customer/route names and shift types.">
+      <CollapsibleSection title="Route catalog" hint="Names, shift types, and start and end times.">
         <p className="mt-2 text-sm text-cc-muted">
           Establish an official route here. Adding a route also creates a matching row on the weekly
-          grid below. Use <strong className="font-medium text-cc-ink">Remove</strong> to drop a route
-          from the live catalog and schedule (past history is kept).
+          grid below. Start and approximate end times show on each open-shift posting for that route.
+          Use <strong className="font-medium text-cc-ink">Remove</strong> to drop a route from the
+          live catalog and schedule (past history is kept).
         </p>
         <div className="mt-4 space-y-2 rounded border border-cc-line bg-cc-paper p-4">
           {routeDefsSorted.map((rd) => (
@@ -988,6 +993,40 @@ export function SettingsForm() {
                   </option>
                 ))}
               </select>
+              <label className="flex flex-col gap-0.5 text-[10px] uppercase tracking-wide text-cc-muted">
+                Start
+                <input
+                  type="time"
+                  value={rd.startTime ?? ""}
+                  onChange={(e) =>
+                    setRouteDefs((r) =>
+                      r.map((x) =>
+                        x.id === rd.id
+                          ? { ...x, startTime: e.target.value || undefined }
+                          : x
+                      )
+                    )
+                  }
+                  className="rounded border border-cc-line px-2 py-1 text-sm normal-case text-cc-ink"
+                />
+              </label>
+              <label className="flex flex-col gap-0.5 text-[10px] uppercase tracking-wide text-cc-muted">
+                Approx. end
+                <input
+                  type="time"
+                  value={rd.approxEndTime ?? ""}
+                  onChange={(e) =>
+                    setRouteDefs((r) =>
+                      r.map((x) =>
+                        x.id === rd.id
+                          ? { ...x, approxEndTime: e.target.value || undefined }
+                          : x
+                      )
+                    )
+                  }
+                  className="rounded border border-cc-line px-2 py-1 text-sm normal-case text-cc-ink"
+                />
+              </label>
               <button
                 type="button"
                 onClick={() => void removeRouteDefinition(rd.id)}
@@ -1040,6 +1079,24 @@ export function SettingsForm() {
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-cc-ink">
+              Start
+              <input
+                type="time"
+                value={newRoute.startTime}
+                onChange={(e) => setNewRoute({ ...newRoute, startTime: e.target.value })}
+                className="rounded border border-cc-line px-2 py-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-cc-ink">
+              Approx. end
+              <input
+                type="time"
+                value={newRoute.approxEndTime}
+                onChange={(e) => setNewRoute({ ...newRoute, approxEndTime: e.target.value })}
+                className="rounded border border-cc-line px-2 py-1"
+              />
             </label>
             <button type="submit" className="rounded bg-cc-gold px-3 py-1 text-sm text-white">
               Add
