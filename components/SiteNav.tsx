@@ -14,10 +14,9 @@ const managementLinks = [
 ];
 
 const driverLinks = [
-  { href: "/driver/schedule", label: "Schedule (view only)" },
+  { href: "/driver/schedule", label: "Schedule" },
   { href: "/driver/time-off", label: "Request time off" },
   { href: "/driver/open-shifts", label: "Open shifts" },
-  { href: "/driver/my-availability", label: "My availability" },
   { href: "/driver/announcements", label: "Announcements" },
 ];
 
