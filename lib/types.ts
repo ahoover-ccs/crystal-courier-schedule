@@ -142,6 +142,12 @@ export type NonDefaultShiftReminder = {
   sentAt: string;
 };
 
+/** Dedupe for 4-day and 1-day reminders when a driver is scheduled out */
+export type TimeOffReminder = {
+  key: string;
+  sentAt: string;
+};
+
 /** Site-wide activity log (notifications, approvals, roster changes, etc.). */
 export type ActivityLogEntry = {
   id: string;
@@ -202,6 +208,8 @@ export type AppData = {
   absenceStats: AbsenceYearStats[];
   /** Keys like `nd-{slotId}-{driverId}` once a day-before non-default reminder was sent */
   nonDefaultShiftReminders?: NonDefaultShiftReminder[];
+  /** Keys like `to-{driverId}-{startDate}-{4d|1d}` once a scheduled-out reminder was sent */
+  timeOffReminders?: TimeOffReminder[];
   /** Chronological site activity (newest first); pruned on write */
   activityLog?: ActivityLogEntry[];
   slotOverrides?: Record<string, SlotOverrideState>;

@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { isActivePerson } from "@/lib/active-people";
 import { appendActivity } from "@/lib/activity-log";
 import { applyDefaultDriversToEmptySlots } from "@/lib/apply-defaults";
 import { slotTemplateForSlot } from "@/lib/availability-helpers";
@@ -106,7 +107,7 @@ export function collectReminderGroups(
     const key = reminderKey(slot, slot.driverId);
     if (alreadySent.has(key)) continue;
     const person = data.people.find((p) => p.id === slot.driverId);
-    if (!person) continue;
+    if (!person || !isActivePerson(person)) continue;
     const gkey = `${slot.driverId}::${slot.date}`;
     let group = groups.get(gkey);
     if (!group) {

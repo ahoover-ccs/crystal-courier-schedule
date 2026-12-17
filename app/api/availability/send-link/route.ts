@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isActivePerson } from "@/lib/active-people";
 import { ensureDb, writeDb } from "@/lib/db";
 import { sendTransactionalEmail } from "@/lib/email-sender";
 import { appPublicUrl } from "@/lib/public-urls";
@@ -13,7 +14,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "email required" }, { status: 400 });
   }
   const data = await ensureDb();
-  const person = data.people.find((p) => p.email?.trim().toLowerCase() === addr);
+  const person = data.people.find(
+    (p) => isActivePerson(p) && p.email?.trim().toLowerCase() === addr
+  );
   if (!person || !roleNeedsProfileToken(person.role)) {
     return NextResponse.json(
       { error: "No driver profile found for that email." },

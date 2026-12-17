@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ensureDb, writeDb } from "@/lib/db";
 import { BUSINESS_TIMEZONE, sendNonDefaultShiftReminders } from "@/lib/non-default-reminders";
 import { driverPortalUrl } from "@/lib/public-urls";
+import { sendTimeOffReminders } from "@/lib/time-off-reminders";
 import type { AppData } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -30,17 +31,19 @@ export async function GET(req: Request) {
     data,
     portalUrl: publicBaseUrl(req),
   });
+  const timeOffRun = await sendTimeOffReminders({ data });
 
-  if (run.newRows.length) {
+  if (run.newRows.length || timeOffRun.newRows.length) {
     const next = {
       ...data,
       nonDefaultShiftReminders: [...(data.nonDefaultShiftReminders ?? []), ...run.newRows],
+      timeOffReminders: [...(data.timeOffReminders ?? []), ...timeOffRun.newRows],
       activityLog: data.activityLog,
     } as AppData;
     await writeDb(next);
   }
 
-  const delivered = run.failed === 0;
+  const delivered = run.failed === 0 && timeOffRun.failed === 0;
   return NextResponse.json(
     {
       ok: delivered,
@@ -53,6 +56,12 @@ export async function GET(req: Request) {
       failed: run.failed,
       details: run.details,
       pending: run.pending,
+      timeOff: {
+        sent: timeOffRun.sent,
+        failed: timeOffRun.failed,
+        details: timeOffRun.details,
+        pending: timeOffRun.pending,
+      },
     },
     { status: delivered ? 200 : 500 }
   );

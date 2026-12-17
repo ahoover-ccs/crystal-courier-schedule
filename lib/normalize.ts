@@ -236,6 +236,7 @@ export function normalizeAppData(raw: AppData): AppData {
     announcements?: AppData["announcements"];
     absenceStats?: AppData["absenceStats"];
     nonDefaultShiftReminders?: AppData["nonDefaultShiftReminders"];
+    timeOffReminders?: AppData["timeOffReminders"];
     slotOverrides?: AppData["slotOverrides"];
   };
 
@@ -283,6 +284,7 @@ export function normalizeAppData(raw: AppData): AppData {
     announcements: data.announcements ?? [],
     absenceStats: data.absenceStats ?? [],
     nonDefaultShiftReminders: data.nonDefaultShiftReminders ?? [],
+    timeOffReminders: data.timeOffReminders ?? [],
     activityLog: ensureActivityLog(data as AppData),
     slotOverrides: pruneSlotOverrides(
       data.slotOverrides && Object.keys(data.slotOverrides).length ? data.slotOverrides : undefined

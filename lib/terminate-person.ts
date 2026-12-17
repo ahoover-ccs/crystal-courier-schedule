@@ -88,6 +88,15 @@ export function terminatePersonInData(
     }
   }
 
+  if (data.timeOffReminders) {
+    data.timeOffReminders = data.timeOffReminders.filter(
+      (r) => !r.key.includes(personId)
+    );
+    if (!data.timeOffReminders.length) {
+      data.timeOffReminders = undefined;
+    }
+  }
+
   appendActivity(data, {
     category: "roster",
     summary: `${person.name} terminated effective ${effectiveDate}`,
