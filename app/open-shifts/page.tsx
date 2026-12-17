@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import type { AppData, OpenShift, Person } from "@/lib/types";
 import { isActivePerson } from "@/lib/active-people";
+import { resolveOpenShiftSlot } from "@/lib/open-shift-assign";
 import { routeTimeLineForSlot } from "@/lib/route-catalog";
 import { isDriverLike } from "@/lib/roles";
 
@@ -16,15 +17,34 @@ export default function OpenShiftsPage() {
   const [claimerId, setClaimerId] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const r = await fetch("/api/data");
-    setData(await r.json());
-  }, []);
+  const loadSeq = useRef(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    const load = async () => {
+      const seq = ++loadSeq.current;
+      const r = await fetch("/api/data", { cache: "no-store" });
+      if (!active || !r.ok || seq !== loadSeq.current) return;
+      setData(await r.json());
+    };
+    void load();
+    const onFocus = () => void load();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
 
   const drivers: Person[] = useMemo(
     () =>
@@ -50,7 +70,7 @@ export default function OpenShiftsPage() {
       .filter((o) => {
         if (o.status !== "open") return false;
         if (o.date < today || o.date > last) return false;
-        const slot = data.slots.find((s) => s.id === o.slotId);
+        const slot = resolveOpenShiftSlot(data, o.slotId, o.date);
         return Boolean(slot && !slot.driverId);
       })
       .sort((a, b) =>
@@ -78,6 +98,7 @@ export default function OpenShiftsPage() {
     setMsg(
       "Sign-up submitted. You’ll be notified when management approves it."
     );
+    loadSeq.current += 1;
     setData(json as AppData);
   };
 
@@ -135,7 +156,7 @@ export default function OpenShiftsPage() {
           </li>
         )}
         {postedOpenShifts.map((o) => {
-          const slot = data.slots.find((s) => s.id === o.slotId);
+          const slot = resolveOpenShiftSlot(data, o.slotId, o.date);
           const pendingId = o.pendingClaimDriverId;
           const pendingForSelf = Boolean(claimerId && pendingId === claimerId);
           const pendingForSomeoneElse = Boolean(pendingId && pendingId !== claimerId);

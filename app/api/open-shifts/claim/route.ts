@@ -3,7 +3,11 @@ import { appendActivity } from "@/lib/activity-log";
 import { incrementCoveredAbsence } from "@/lib/absence-stats";
 import { isActivePerson } from "@/lib/active-people";
 import { ensureDb, writeDb } from "@/lib/db";
-import { assignOpenShiftToDriver } from "@/lib/open-shift-assign";
+import {
+  assignOpenShiftToDriver,
+  resolveOpenShiftSlot,
+  slotsForAssignmentCheck,
+} from "@/lib/open-shift-assign";
 import { notifyShiftSignUpRequest } from "@/lib/send-time-off-email";
 import { refreshSlotOverrideFromSlot } from "@/lib/slot-overrides";
 import { canAssignDriver } from "@/lib/suggestions";
@@ -50,16 +54,20 @@ function submitPendingOpenShiftClaim(
       status: 409,
     };
   }
-  const check = canAssignDriver(data, os.slotId, driverId);
-  if (!check.ok) {
-    return { ok: false, error: check.reason, status: 409 };
-  }
-  const idx = data.slots.findIndex((s) => s.id === os.slotId);
-  if (idx === -1) {
+  const slot = resolveOpenShiftSlot(data, os.slotId, os.date);
+  if (!slot) {
     return { ok: false, error: "Slot missing", status: 404 };
   }
-  if (data.slots[idx].driverId) {
+  if (slot.driverId) {
     return { ok: false, error: "This shift is no longer open", status: 409 };
+  }
+  const check = canAssignDriver(
+    { ...data, slots: slotsForAssignmentCheck(data, os.date) },
+    os.slotId,
+    driverId
+  );
+  if (!check.ok) {
+    return { ok: false, error: check.reason, status: 409 };
   }
   os.pendingClaimDriverId = driverId;
   os.pendingClaimDriverName = personName;

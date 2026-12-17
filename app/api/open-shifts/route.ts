@@ -150,22 +150,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data, openShift: existing, sendLog });
   }
 
-  const log: OpenShift["notificationLog"] = [
+  const initialLog: OpenShift["notificationLog"] = [
     {
       at: stamp,
       channel: "in-app",
       message: `Open shift posted: ${slot.label} on ${slot.date} — notified ${recipients.length} person(s) marked available for this shift (email and/or SMS per contact info).`,
     },
   ];
-  await notifyEligibleDrivers({
-    recipients,
-    slot,
-    portalUrl,
-    timeLine,
-    reminder: false,
-    log,
-  });
-
   const row: OpenShift = {
     id: `os-${Date.now()}`,
     slotId: slot.id,
@@ -180,14 +171,32 @@ export async function POST(req: NextRequest) {
     pendingClaimAt: null,
     invitedAt: stamp,
     teamNotifiedAt: [stamp],
-    notificationLog: log,
+    notificationLog: [...initialLog],
   };
   data.openShifts.push(row);
-  appendActivity(data, {
+  await writeDb(data);
+
+  const deliveryLog: OpenShift["notificationLog"] = [];
+  await notifyEligibleDrivers({
+    recipients,
+    slot,
+    portalUrl,
+    timeLine,
+    reminder: false,
+    log: deliveryLog,
+  });
+
+  const latest = await ensureDb();
+  const saved = latest.openShifts.find((o) => o.id === row.id);
+  const fullLog = [...initialLog, ...deliveryLog];
+  if (saved) {
+    saved.notificationLog = fullLog;
+  }
+  appendActivity(latest, {
     category: "open_shift",
     summary: `Posted open shift: ${slot.label} on ${slot.date} (${recipients.length} eligible)`,
-    detail: log.map((n) => `[${n.channel}] ${n.message}`).join("\n"),
+    detail: fullLog.map((n) => `[${n.channel}] ${n.message}`).join("\n"),
   });
-  await writeDb(data);
-  return NextResponse.json({ data, openShift: row, sendLog: log });
+  await writeDb(latest);
+  return NextResponse.json({ data: latest, openShift: saved ?? row, sendLog: fullLog });
 }
