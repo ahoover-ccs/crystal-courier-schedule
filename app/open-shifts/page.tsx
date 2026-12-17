@@ -108,8 +108,8 @@ export default function OpenShiftsPage() {
     <div className="mx-auto max-w-2xl">
       <h1 className="font-serif text-3xl text-cc-navy">Open shifts</h1>
       <p className="mt-2 text-sm text-cc-muted">
-        Shifts appear here only after a manager uses{" "}
-        <strong className="font-medium text-cc-ink">Notify team</strong> on the schedule. Signing up
+        Shifts appear here only after a manager posts them from the schedule using{" "}
+        <strong className="font-medium text-cc-ink">Post shifts to fill-in drivers</strong>. Signing up
         submits a request; all requests must be approved by management
         {isDriverPortal ? (
           "."
@@ -151,8 +151,8 @@ export default function OpenShiftsPage() {
       <ul className="mt-6 space-y-4">
         {postedOpenShifts.length === 0 && (
           <li className="rounded border border-cc-line bg-white px-4 py-6 text-center text-cc-muted">
-            No team-posted open shifts in the next 30 days. Use Notify team on a gap from the schedule
-            to list one here.
+            No team-posted open shifts in the next 30 days. Select gaps and use Post shifts to
+            fill-in drivers on the schedule to list them here.
           </li>
         )}
         {postedOpenShifts.map((o) => {

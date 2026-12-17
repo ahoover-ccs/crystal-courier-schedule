@@ -278,6 +278,7 @@ export function ScheduleBoard() {
   const [specialDate, setSpecialDate] = useState("");
   const [specialType, setSpecialType] = useState<RouteType>("morning");
   const [specialName, setSpecialName] = useState("");
+  const [selectedGapIds, setSelectedGapIds] = useState<string[]>([]);
   const weekSwitchSeq = useRef(0);
   const jumpedToCurrentWeek = useRef(false);
 
@@ -552,35 +553,56 @@ export function ScheduleBoard() {
     }
   };
 
-  const notifyTeamForOpenSlot = async (slotId: string) => {
+  const toggleGapSelection = (slotId: string) => {
+    setSelectedGapIds((prev) =>
+      prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId]
+    );
+  };
+
+  const postSelectedOpenShifts = async (slotIds: string[]) => {
+    if (slotIds.length === 0) return;
     setBusy(true);
+    setLoadError(null);
     try {
       const res = await fetch("/api/open-shifts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slotId }),
+        body: JSON.stringify({ slotIds }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Invite failed");
       setData(json.data as AppData);
-      const log =
-        (json.sendLog as { message: string }[] | undefined) ??
-        (json.openShift as { notificationLog?: { message: string }[] } | undefined)
-          ?.notificationLog;
-      const skipped =
-        log?.filter((n) => n.message.startsWith("Skipped ")).map((n) => n.message) ?? [];
-      const failed =
-        log?.filter((n) => n.message.startsWith("Email failed ")).map((n) => n.message) ?? [];
-      if (skipped.length || failed.length) {
+      setSelectedGapIds([]);
+      const summary = json.summary as
+        | {
+            shiftCount: number;
+            driverCount: number;
+            emailsFailed: number;
+            skippedCount: number;
+          }
+        | undefined;
+      if (summary) {
+        const shiftWord = summary.shiftCount === 1 ? "shift" : "shifts";
+        const driverWord = summary.driverCount === 1 ? "driver" : "drivers";
+        const lead =
+          summary.driverCount === 0
+            ? `Posted ${summary.shiftCount} ${shiftWord} — no eligible fill-in drivers to notify.`
+            : `Notified ${summary.driverCount} ${driverWord} about ${summary.shiftCount} ${shiftWord}.`;
         setNotice(
           [
-            "Team notified.",
-            skipped.length ? `Skipped (no contact on file): ${skipped.length}.` : "",
-            failed.length ? `Email failed: ${failed.length}. Check Open shifts → notification log.` : "",
+            lead,
+            summary.skippedCount
+              ? `Skipped (no contact on file): ${summary.skippedCount}.`
+              : "",
+            summary.emailsFailed
+              ? `Email failed: ${summary.emailsFailed}. Check Open shifts → notification log.`
+              : "",
           ]
             .filter(Boolean)
             .join(" ")
         );
+      } else {
+        setNotice("Team notified.");
       }
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Error");
@@ -661,6 +683,24 @@ export function ScheduleBoard() {
     if (!data) return [];
     return data.slots.filter((s) => !s.driverId && weekDays.includes(s.date));
   }, [data, weekDays]);
+
+  const activeWeekStart = data?.settings.defaultWeekStart;
+  useEffect(() => {
+    setSelectedGapIds([]);
+  }, [activeWeekStart]);
+
+  const activeSelectedGapIds = useMemo(() => {
+    const gapIdSet = new Set(gaps.map((g) => g.id));
+    return selectedGapIds.filter((id) => gapIdSet.has(id));
+  }, [gaps, selectedGapIds]);
+
+  const unpostedGapIds = useMemo(() => {
+    if (!data) return [];
+    const postedIds = new Set(
+      data.openShifts.filter((o) => o.status === "open").map((o) => o.slotId)
+    );
+    return gaps.filter((g) => !postedIds.has(g.id)).map((g) => g.id);
+  }, [data, gaps]);
 
   if (!data) {
     return (
@@ -973,21 +1013,84 @@ export function ScheduleBoard() {
                       <li className="text-xs text-cc-muted">No eligible people (overlap).</li>
                     )}
                   </ul>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => notifyTeamForOpenSlot(slot.id)}
-                    className="mt-2 w-full rounded border border-cc-navy px-2 py-1 text-[11px] font-medium text-cc-navy hover:bg-cc-navy hover:text-cc-paper"
-                  >
-                    {posted ? "Remind team (email / SMS)" : "Notify team (email / SMS)"}
-                  </button>
                   {notified && (
-                    <p className="mt-1 text-[10px] leading-snug text-cc-muted">{notified}</p>
+                    <p className="mt-1.5 text-[10px] leading-snug text-cc-muted">{notified}</p>
                   )}
                 </li>
               );
             })}
           </ul>
+
+          {gaps.length > 0 && (
+            <div className="mt-5">
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <h2 className="font-serif text-base text-cc-navy">Post Open Shifts</h2>
+                <div className="flex items-center gap-2 text-[11px]">
+                  {unpostedGapIds.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setSelectedGapIds(unpostedGapIds)}
+                      className="text-cc-navy underline decoration-cc-gold/50 hover:decoration-cc-gold disabled:opacity-50"
+                    >
+                      Unposted
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setSelectedGapIds(
+                        activeSelectedGapIds.length > 0 ? [] : gaps.map((g) => g.id)
+                      )
+                    }
+                    className="text-cc-navy underline decoration-cc-gold/50 hover:decoration-cc-gold disabled:opacity-50"
+                  >
+                    {activeSelectedGapIds.length > 0 ? "Clear" : "All"}
+                  </button>
+                </div>
+              </div>
+              <ul className="max-h-[35vh] divide-y divide-cc-line/60 overflow-y-auto rounded border border-cc-line bg-white shadow-sm">
+                {gaps.map((slot) => {
+                  const posted = data.openShifts.some(
+                    (o) => o.slotId === slot.id && o.status === "open"
+                  );
+                  const checked = activeSelectedGapIds.includes(slot.id);
+                  return (
+                    <li key={slot.id}>
+                      <label className="flex cursor-pointer items-start gap-2 px-2 py-1.5 text-xs hover:bg-cc-paper/60">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={busy}
+                          onChange={() => toggleGapSelection(slot.id)}
+                          className="mt-0.5 shrink-0 accent-cc-navy"
+                        />
+                        <span className="min-w-0 flex-1 leading-snug text-cc-ink">
+                          {slot.label} · {format(parseISO(slot.date), "EEE M/d")}
+                        </span>
+                        {posted && (
+                          <span className="shrink-0 rounded border border-cc-line bg-cc-paper px-1 py-0.5 text-[10px] leading-none text-cc-muted">
+                            Posted
+                          </span>
+                        )}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button
+                type="button"
+                disabled={busy || activeSelectedGapIds.length === 0}
+                onClick={() => postSelectedOpenShifts(activeSelectedGapIds)}
+                className="mt-2 w-full rounded bg-cc-navy px-2.5 py-1.5 text-xs font-medium text-cc-paper hover:bg-cc-navy-deep disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {activeSelectedGapIds.length > 0
+                  ? `Post shifts to fill-in drivers (${activeSelectedGapIds.length})`
+                  : "Post shifts to fill-in drivers"}
+              </button>
+            </div>
+          )}
         </aside>
         </div>
       </UnassignCanvas>
